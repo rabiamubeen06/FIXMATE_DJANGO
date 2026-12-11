@@ -1,0 +1,28 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a class="brand" href="{% url 'home' %}">Fix<span>Mate</span></a>
+    <nav class="nav-links">
+      <a href="{% url 'categories' %}">Services</a>
+      <a href="{% url 'about' %}">About</a>
+
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}
+          <a href="{% url 'admin:index' %}">Admin</a>
+        {% elif user.role == 'P' %}
+          <a href="{% url 'provider_dashboard' %}">Dashboard</a>
+        {% else %}
+          <a href="{% url 'customer_dashboard' %}">Dashboard</a>
+        {% endif %}
+        <a href="{% url 'profile' %}">Profile ({{ user.username }})</a>
+        {# Django 5 logout must be a POST form #}
+        <form method="post" action="{% url 'logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-small btn-outline">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Login</a>
+        <a class="btn btn-small" href="{% url 'register' %}">Register</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
