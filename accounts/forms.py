@@ -56,13 +56,18 @@ class ServiceChoiceField(forms.ModelMultipleChoiceField):
         return f"{obj.name} ({obj.category.name})"  # show the category next to each service
 
 
+class AreaChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return obj.name  # show the area name instead of "ServiceArea object (5)"
+
+
 class ProviderProfileForm(forms.ModelForm):
     services = ServiceChoiceField(
         queryset=Service.objects.select_related("category").order_by("category__name", "name"),
         widget=forms.CheckboxSelectMultiple,
         help_text="Choose every service you offer.",
     )
-    service_areas = forms.ModelMultipleChoiceField(
+    service_areas = AreaChoiceField(
         queryset=ServiceArea.objects.order_by("name"),
         widget=forms.CheckboxSelectMultiple,
         help_text="Choose every area you travel to.",
