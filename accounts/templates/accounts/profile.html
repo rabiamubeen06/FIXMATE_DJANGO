@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <h1>Profile settings</h1>
+  {% if user.profile_picture %}
+    <img class="avatar" src="{{ user.profile_picture.url }}" alt="Profile picture">
+  {% endif %}
+  <p class="muted">Username: {{ user.username }} &middot; Role:
+    {% if user.is_staff %}Staff{% else %}{{ user.get_role_display }}{% endif %}</p>
+  <form method="post" enctype="multipart/form-data" data-loading>
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit" class="btn">Save changes</button>
+  </form>
+</div>
+{% endblock %}

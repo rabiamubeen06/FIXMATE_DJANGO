@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+{% block content %}
+<h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+<div class="grid grid-3">
+  <div class="card"><h3>My requests</h3><p class="muted">Coming in Phase 2.</p></div>
+  <div class="card"><h3>My bookings</h3><p class="muted">Coming in Phase 3.</p></div>
+  <div class="card"><h3>My reviews</h3><p class="muted">Coming in Phase 4.</p></div>
+</div>
+<p class="section-title"><a href="{% url 'categories' %}">Browse services</a></p>
+{% endblock %}

@@ -1,0 +1,3 @@
+{# usage: {% include "partials/_status_badge.html" with label="Open" kind="success" %} #}
+{# kind: success | warning | danger | info | muted #}
+<span class="badge badge-{{ kind|default:'muted' }}">{{ label }}</span>

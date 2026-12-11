@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block content %}
+<h1>Categories and services</h1>
+<div class="grid grid-3">
+  {% for category in categories %}
+    <div class="card">
+      <h3>{{ category.name }}</h3>
+      <ul>
+        {% for service in category.services.all %}
+          <li>{{ service.name }}</li>
+        {% empty %}
+          <li class="muted">No services yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% empty %}
+    <div class="empty-state">No categories available yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}
