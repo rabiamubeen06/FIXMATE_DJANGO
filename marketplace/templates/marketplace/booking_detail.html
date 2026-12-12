@@ -4,9 +4,9 @@
 <div class="page-header">
   <h1>Booking #{{ booking.id }} {% include "partials/_booking_status_badge.html" with booking=booking %}</h1>
   {% if is_customer %}
-    <a class="btn btn-outline" href="{% url 'request_detail' service_request.pk %}">&laquo; Request</a>
+    <a class="btn btn-outline" href="{% url 'customer_bookings' %}">&laquo; My bookings</a>
   {% else %}
-    <a class="btn btn-outline" href="{% url 'my_offers' %}">&laquo; My offers</a>
+    <a class="btn btn-outline" href="{% url 'provider_bookings' %}">&laquo; My bookings</a>
   {% endif %}
 </div>
 
@@ -19,10 +19,24 @@
     <dt>Agreed price</dt><dd>{{ booking.final_price }}</dd>
     <dt>Customer</dt><dd>{{ service_request.customer.get_full_name|default:service_request.customer.username }}</dd>
     <dt>Provider</dt><dd>{{ booking.offer.service_provider.user.get_full_name|default:booking.offer.service_provider.user.username }}</dd>
+    <dt>Request status</dt><dd>{% include "partials/_request_status_badge.html" with r=service_request %}</dd>
     <dt>Booked on</dt><dd>{{ booking.created_at|date:"d M Y, H:i" }}</dd>
     {% if booking.status == 'CANC' %}
       <dt>Cancellation reason</dt><dd>{{ booking.cancellation_reason }}</dd>
     {% endif %}
   </dl>
 </div>
+
+{% if is_confirmed %}
+  <div class="section-title">
+    {% if is_customer %}
+      <form method="post" action="{% url 'booking_complete' booking.pk %}" class="inline-form"
+            data-confirm="Mark this job as completed?">
+        {% csrf_token %}
+        <button type="submit" class="btn">Mark as completed</button>
+      </form>
+    {% endif %}
+    <a class="btn btn-danger" href="{% url 'booking_cancel' booking.pk %}">Cancel booking</a>
+  </div>
+{% endif %}
 {% endblock %}

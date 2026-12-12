@@ -20,4 +20,8 @@ urlpatterns = [
     path("customer/offers/<int:pk>/accept/", offer_views.OfferAcceptView.as_view(), name="offer_accept"),
     # bookings (both roles)
     path("bookings/<int:pk>/", booking_views.BookingDetailView.as_view(), name="booking_detail"),
+    path("bookings/<int:pk>/cancel/", booking_views.BookingCancelView.as_view(), name="booking_cancel"),
+    path("bookings/<int:pk>/complete/", booking_views.BookingCompleteView.as_view(), name="booking_complete"),
+    path("customer/bookings/", booking_views.CustomerBookingsListView.as_view(), name="customer_bookings"),
+    path("provider/bookings/", booking_views.ProviderBookingsListView.as_view(), name="provider_bookings"),
 ]
