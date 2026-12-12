@@ -124,3 +124,14 @@ def accept_offer(customer, offer_id):
         service_request.status = RequestStatus.CLOSED
         service_request.save(update_fields=["status"])
     return booking
+
+def expire_requests(queryset):
+    """Admin action: Open requests become Expired and their Pending offers Expired too.
+    Closed requests are skipped because they already have a booking. Returns how many expired."""
+    with transaction.atomic():
+        ids = list(queryset.filter(status=RequestStatus.OPEN).values_list("pk", flat=True))
+        Offer.objects.filter(
+            service_request_id__in=ids, status=OfferStatus.PENDING
+        ).update(status=OfferStatus.EXPIRED)
+        ServiceRequest.objects.filter(pk__in=ids).update(status=RequestStatus.EXPIRED)
+    return len(ids)
