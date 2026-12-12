@@ -53,3 +53,41 @@ def submit_offer(provider, service_request, price, arrival_time):
         except IntegrityError:
             # two clicks at the same moment: the DB unique constraint is the last line of defence
             raise OfferError("You have already submitted an offer for this request.")
+
+def offers_for_request(service_request):
+    """Offers shown to the customer on the request page (cheapest first)."""
+    return (
+        Offer.objects.filter(service_request=service_request)
+        .select_related("service_provider__user", "booking")
+        .order_by("price", "id")
+    )
+
+
+def _lock_request_and_offers(customer, offer_id):
+    """Shared first steps of accept/reject. Must be called inside transaction.atomic().
+    Locks the request and all its offers, and checks that the customer owns the request.
+    Returns (service_request, chosen_offer)."""
+    request_id = (
+        Offer.objects.filter(pk=offer_id).values_list("service_request_id", flat=True).first()
+    )
+    if request_id is None:
+        raise OfferError("Offer not found.")
+    service_request = ServiceRequest.objects.select_for_update().get(pk=request_id)
+    offers = list(Offer.objects.select_for_update().filter(service_request=service_request))
+    if service_request.customer_id != customer.pk:
+        raise OfferError("Offer not found.")  # same message: do not reveal other people's offers
+    offer = next(o for o in offers if o.pk == offer_id)
+    return service_request, offer
+
+
+def reject_offer(customer, offer_id):
+    """The customer turns down one Pending offer on their own Open request."""
+    with transaction.atomic():
+        service_request, offer = _lock_request_and_offers(customer, offer_id)
+        if service_request.status != RequestStatus.OPEN:
+            raise OfferError("This request is no longer open.")
+        if offer.status != OfferStatus.PENDING:
+            raise OfferError("Only pending offers can be rejected.")
+        offer.status = OfferStatus.REJECTED
+        offer.save(update_fields=["status"])
+    return offer

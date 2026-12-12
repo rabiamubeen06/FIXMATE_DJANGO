@@ -1,14 +1,17 @@
 from django.contrib import messages
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.views import View
 from django.views.generic import DetailView, FormView, ListView
 
-from accounts.mixins import ApprovedProviderRequiredMixin, ProviderRequiredMixin
+from accounts.mixins import (
+    ApprovedProviderRequiredMixin, CustomerRequiredMixin, ProviderRequiredMixin,
+)
 
 from ..forms.offer_forms import OfferForm
 from ..models import Offer
 from ..services.matching import matching_requests_for
-from ..services.offers import OfferError, submit_offer
+from ..services.offers import OfferError, reject_offer, submit_offer
 
 
 class MatchingRequestsListView(ApprovedProviderRequiredMixin, ListView):
@@ -80,3 +83,16 @@ class MyOffersListView(ProviderRequiredMixin, ListView):
             .select_related("service_request__category", "booking")
             .order_by("-id")
         )
+class OfferRejectView(CustomerRequiredMixin, View):
+    """POST only: the customer rejects one offer on their own request."""
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        # owner check first: someone else's offer is a 404
+        offer = get_object_or_404(Offer, pk=pk, service_request__customer=request.user)
+        try:
+            reject_offer(request.user, offer.pk)
+            messages.success(request, "Offer rejected.")
+        except OfferError as error:
+            messages.error(request, str(error))
+        return redirect("request_detail", pk=offer.service_request_id)

@@ -16,4 +16,6 @@ urlpatterns = [
         # provider: offers
     path("provider/requests/<int:pk>/offer/", offer_views.OfferCreateView.as_view(), name="offer_create"),
     path("provider/offers/", offer_views.MyOffersListView.as_view(), name="my_offers"),
+        # customer: act on offers
+    path("customer/offers/<int:pk>/reject/", offer_views.OfferRejectView.as_view(), name="offer_reject"),
 ]
