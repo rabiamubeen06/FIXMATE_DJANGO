@@ -1,9 +1,14 @@
+from django.contrib import messages
 from django.shortcuts import get_object_or_404
-from django.views.generic import DetailView, ListView
+from django.urls import reverse_lazy
+from django.views.generic import DetailView, FormView, ListView
 
-from accounts.mixins import ApprovedProviderRequiredMixin
+from accounts.mixins import ApprovedProviderRequiredMixin, ProviderRequiredMixin
 
+from ..forms.offer_forms import OfferForm
+from ..models import Offer
 from ..services.matching import matching_requests_for
+from ..services.offers import OfferError, submit_offer
 
 
 class MatchingRequestsListView(ApprovedProviderRequiredMixin, ListView):
@@ -23,4 +28,55 @@ class MatchingRequestDetailView(ApprovedProviderRequiredMixin, DetailView):
         # fetching through the matching queryset means a non-matching request is a 404
         return get_object_or_404(
             matching_requests_for(self.request.user.provider_profile), pk=self.kwargs["pk"]
+        )
+
+
+class OfferCreateView(ApprovedProviderRequiredMixin, FormView):
+    """A provider bids on one matching request."""
+    form_class = OfferForm
+    template_name = "marketplace/offer_form.html"
+    success_url = reverse_lazy("my_offers")
+
+    def get_service_request(self):
+        # same 404 rule as the detail page: only requests that match this provider
+        if not hasattr(self, "_service_request"):
+            self._service_request = get_object_or_404(
+                matching_requests_for(self.request.user.provider_profile), pk=self.kwargs["pk"]
+            )
+        return self._service_request
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["provider"] = self.request.user.provider_profile
+        kwargs["service_request"] = self.get_service_request()
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["service_request"] = self.get_service_request()
+        return context
+
+    def form_valid(self, form):
+        try:
+            submit_offer(
+                self.request.user.provider_profile, self.get_service_request(),
+                form.cleaned_data["price"], form.cleaned_data["arrival_time"],
+            )
+        except OfferError as error:  # e.g. someone else's click got there first
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, "Your offer has been submitted.")
+        return super().form_valid(form)
+
+
+class MyOffersListView(ProviderRequiredMixin, ListView):
+    template_name = "marketplace/my_offers.html"
+    context_object_name = "offers"
+    paginate_by = 10
+
+    def get_queryset(self):
+        return (
+            Offer.objects.filter(service_provider__user=self.request.user)  # only my own
+            .select_related("service_request__category", "booking")
+            .order_by("-id")
         )

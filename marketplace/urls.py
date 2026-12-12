@@ -13,4 +13,7 @@ urlpatterns = [
     # provider: matching requests
     path("provider/requests/", offer_views.MatchingRequestsListView.as_view(), name="matching_requests"),
     path("provider/requests/<int:pk>/", offer_views.MatchingRequestDetailView.as_view(), name="matching_request_detail"),
+        # provider: offers
+    path("provider/requests/<int:pk>/offer/", offer_views.OfferCreateView.as_view(), name="offer_create"),
+    path("provider/offers/", offer_views.MyOffersListView.as_view(), name="my_offers"),
 ]
