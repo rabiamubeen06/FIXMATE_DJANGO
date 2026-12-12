@@ -1,6 +1,5 @@
 from django.urls import path
-
-from .views import dashboard_views, offer_views, request_views
+from .views import booking_views, dashboard_views, offer_views, request_views
 
 urlpatterns = [
     # dashboards
@@ -18,4 +17,7 @@ urlpatterns = [
     path("provider/offers/", offer_views.MyOffersListView.as_view(), name="my_offers"),
         # customer: act on offers
     path("customer/offers/<int:pk>/reject/", offer_views.OfferRejectView.as_view(), name="offer_reject"),
+    path("customer/offers/<int:pk>/accept/", offer_views.OfferAcceptView.as_view(), name="offer_accept"),
+    # bookings (both roles)
+    path("bookings/<int:pk>/", booking_views.BookingDetailView.as_view(), name="booking_detail"),
 ]

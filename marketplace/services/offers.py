@@ -91,3 +91,36 @@ def reject_offer(customer, offer_id):
         offer.status = OfferStatus.REJECTED
         offer.save(update_fields=["status"])
     return offer
+def accept_offer(customer, offer_id):
+    """Everything below happens in ONE transaction:
+    if any step fails, nothing is saved (no half-accepted request)."""
+    with transaction.atomic():
+        # 1. lock the request and all its offers so two clicks cannot both win
+        service_request, offer = _lock_request_and_offers(customer, offer_id)
+
+        # 2. checks (owner is verified inside the helper)
+        if service_request.status != RequestStatus.OPEN:
+            raise OfferError("This request is no longer open.")
+        if has_active_booking(service_request):
+            raise OfferError("This request already has a booking.")
+        if offer.status != OfferStatus.PENDING:
+            raise OfferError("Only pending offers can be accepted.")
+
+        # 3. chosen offer becomes Accepted
+        offer.status = OfferStatus.ACCEPTED
+        offer.save(update_fields=["status"])
+
+        # 4. every other Pending offer on this request becomes Rejected
+        Offer.objects.filter(
+            service_request=service_request, status=OfferStatus.PENDING
+        ).exclude(pk=offer.pk).update(status=OfferStatus.REJECTED)
+
+        # 5. the booking copies the agreed time and price from the offer
+        booking = Booking.objects.create(
+            offer=offer, scheduled_time=offer.arrival_time, final_price=offer.price
+        )
+
+        # 6. the request is closed
+        service_request.status = RequestStatus.CLOSED
+        service_request.save(update_fields=["status"])
+    return booking

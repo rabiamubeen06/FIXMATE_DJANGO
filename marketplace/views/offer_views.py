@@ -11,7 +11,7 @@ from accounts.mixins import (
 from ..forms.offer_forms import OfferForm
 from ..models import Offer
 from ..services.matching import matching_requests_for
-from ..services.offers import OfferError, reject_offer, submit_offer
+from ..services.offers import OfferError, accept_offer, reject_offer, submit_offer
 
 
 class MatchingRequestsListView(ApprovedProviderRequiredMixin, ListView):
@@ -96,3 +96,17 @@ class OfferRejectView(CustomerRequiredMixin, View):
         except OfferError as error:
             messages.error(request, str(error))
         return redirect("request_detail", pk=offer.service_request_id)
+
+class OfferAcceptView(CustomerRequiredMixin, View):
+    """POST only: accepting an offer creates the booking (all work is in accept_offer)."""
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        offer = get_object_or_404(Offer, pk=pk, service_request__customer=request.user)
+        try:
+            booking = accept_offer(request.user, offer.pk)
+        except OfferError as error:
+            messages.error(request, str(error))
+            return redirect("request_detail", pk=offer.service_request_id)
+        messages.success(request, "Offer accepted. Your booking is confirmed.")
+        return redirect("booking_detail", pk=booking.pk)

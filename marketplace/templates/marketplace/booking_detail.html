@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Booking #{{ booking.id }} {% include "partials/_booking_status_badge.html" with booking=booking %}</h1>
+  {% if is_customer %}
+    <a class="btn btn-outline" href="{% url 'request_detail' service_request.pk %}">&laquo; Request</a>
+  {% else %}
+    <a class="btn btn-outline" href="{% url 'my_offers' %}">&laquo; My offers</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <dl class="detail-list">
+    <dt>Service</dt><dd>{{ service_request.category.name }}</dd>
+    <dt>Job description</dt><dd>{{ service_request.description }}</dd>
+    <dt>Location</dt><dd>{{ service_request.location }}</dd>
+    <dt>Scheduled for</dt><dd>{{ booking.scheduled_time|date:"d M Y, H:i" }}</dd>
+    <dt>Agreed price</dt><dd>{{ booking.final_price }}</dd>
+    <dt>Customer</dt><dd>{{ service_request.customer.get_full_name|default:service_request.customer.username }}</dd>
+    <dt>Provider</dt><dd>{{ booking.offer.service_provider.user.get_full_name|default:booking.offer.service_provider.user.username }}</dd>
+    <dt>Booked on</dt><dd>{{ booking.created_at|date:"d M Y, H:i" }}</dd>
+    {% if booking.status == 'CANC' %}
+      <dt>Cancellation reason</dt><dd>{{ booking.cancellation_reason }}</dd>
+    {% endif %}
+  </dl>
+</div>
+{% endblock %}
