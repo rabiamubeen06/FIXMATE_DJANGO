@@ -1,0 +1,6 @@
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+{% if widget.is_initial and not widget.required %}
+<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem">
+  <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"> Remove current photo
+</label>
+{% endif %}
