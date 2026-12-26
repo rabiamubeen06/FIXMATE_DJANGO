@@ -24,6 +24,12 @@ class UserFieldsCleanMixin:
         self.fields["profile_picture"].widget.attrs["data-preview"] = "true"
 
 
+class PhotoInput(forms.ClearableFileInput):
+    """File picker that hides Django's "Currently: <file path>" text."""
+
+    template_name = "accounts/widgets/photo_input.html"
+
+
 class RegisterForm(UserFieldsCleanMixin, UserCreationForm):
     email = forms.EmailField(required=True)
 
@@ -44,6 +50,7 @@ class ProfileForm(UserFieldsCleanMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email", "phone_number", "profile_picture")
+        widgets = {"profile_picture": PhotoInput}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
